@@ -1,6 +1,6 @@
 # Hermes companion channel (WP56 first slice)
 
-Release: BFF 0.29.3 with Hermes plugin 0.2.3 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
+Release: BFF 0.30.0 with Hermes plugin 0.3.0 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
 
 The stdlib-only `agentic_agency` Hermes plugin restores model attribution and live
 reasoning when the gateway omits them. The BFF continues to own app pairing,
@@ -52,8 +52,8 @@ PY
 Install the reviewed public plugin release for the intended profile, pinned by
 its full commit (replace `FULL_40_CHARACTER_COMMIT` with that release's commit):
 
-Current release: **v0.2.3**, commit `d3978f9fc56c55c437bf14d78450d45ee10ba6db`
-(paired with BFF 0.29.3).
+Current release: **v0.3.0**, commit `c289aa614c6576216c5aa237655728b7ae15c913`
+(paired with BFF 0.30.0).
 
 ```sh
 hermes plugins install 'https://github.com/FlorianCP/Agentic-Agency-Chat-App-Hermes-Plugin.git' --ref FULL_40_CHARACTER_COMMIT --no-enable
@@ -119,14 +119,14 @@ BFF restart and expire after seven days. Gateway receipts take precedence.
 
 ## Correlation and relay behavior
 
-Runtime and reasoning require a nonempty `turn_id`. For each session, the first
-event of an unseen turn binds to the oldest non-terminal watch without a turn.
-Later events for that turn keep the same run, even while its terminal SSE is held
-or the next run has already started. A new plugin turn proves execution, so stale
-gateway queued state does not block binding. Registration order is restored from
-watch persistence. Bindings are written atomically to
-`<data_dir>/state/plugin_bindings.json`, survive restart, and are removed with the
-watch (or expire after seven days).
+Runtime and reasoning require a nonempty `turn_id`. The gateway `message.start` event of a
+watched run names the same turn id, and the BFF binds that turn to that run. Until that event
+arrives, the first event of an unseen turn binds to the oldest non-terminal watch of the session
+without a turn; `message.start` then corrects a wrong binding. Later events for that turn keep the
+same run, even while its terminal event is held or the next run has already started. Registration
+order is restored from watch persistence. Bindings are written atomically to
+`<data_dir>/state/plugin_bindings.json`, survive restart, and are removed with the watch (or expire
+after seven days).
 
 Events with no unbound watch retain their turn identity in a ten-second buffer,
 up to 2000 events per session and 128 unmatched sessions. Later watch registrations
@@ -138,9 +138,10 @@ coalescing and truncation limits. Once native gateway reasoning is observed for 
 run, further plugin reasoning is suppressed. Previously relayed deltas cannot be
 retracted. Runtime uses the latest plugin model call. Missing/empty provider or
 model in `run.completed` or `run.failed` carrying output is filled individually;
-other gateway runtime fields are preserved. A connected plugin gets up to 1500 ms
+other gateway runtime fields are preserved. The served model order is: gateway usage, plugin
+receipt, configured session model. A connected plugin gets up to 1500 ms
 to supply runtime before the terminal event is relayed. Fully populated gateway
-runtime is never overwritten. Polling also records gateway runtime and terminal state.
+runtime is never overwritten.
 
 ## Update and uninstall
 
@@ -163,8 +164,8 @@ them for their normal seven day recovery window. Never delete other plugins' fil
 Release: BFF 0.29.0+ with Hermes plugin 0.2.0+ (0.2.1 drops Hermes host notices), Hermes v0.22.5 or later. On older
 hosts the plugin keeps its telemetry role and does not register the platform.
 
-Hermes cron delivers only through messaging platforms, and the `api_server`
-platform the app uses is request/response only. The plugin therefore registers
+Hermes cron delivers only through messaging platforms, and a gateway v1 app chat
+is not one. The plugin therefore registers
 an `agentic_agency` messaging platform. Cron jobs (and the plugin's
 `agentic_agency_notify` tool) deliver through it like through Telegram.
 
@@ -172,14 +173,18 @@ an `agentic_agency` messaging platform. Cron jobs (and the plugin's
 
 - `agentic_agency:<hermes session id>` delivers into that app chat. A job created
   from an app chat without `deliver` (or with `origin`) is rewritten to the
-  current chat by the plugin's `tool_request` middleware on `cronjob_manage`; an
+  current chat (only chats the app registered, not Hermes Desktop chats) by the plugin's `tool_request` middleware on `cronjob_manage`; an
   update is rewritten only for an explicit `origin`, so it never moves a job that
   another channel created.
 - `agentic_agency` (bare) or `agentic_agency:inbox` delivers into the profile's
-  "Assistant" inbox chat. The plugin creates that `api_server` session on first
-  use and remembers its id in `$HERMES_HOME/agentic_agency/state.json`.
-- Unknown, foreign-profile, or non-`api_server` session ids are rejected by the
+  "Assistant" inbox chat. The plugin creates that session with source `gui` on first use and
+  remembers its id in `$HERMES_HOME/agentic_agency/state.json`. The stored gateway `session.list`
+  shows it.
+- An app chat is a session of this profile with source `gui`, `local`, or `desktop`. Unknown,
+  foreign-profile, and other session ids (including old `api_server` chats) are rejected by the
   platform's target validation, so a job cannot write into another channel.
+- An inbox from the API server connection is replaced by a new `gui` inbox. The old chat gets the
+  title "Assistant (archived)".
 - Only cron results (and their attachments) and the notify tool become deliveries. Hermes'
   own host notices to the inbox home channel (gateway online/restart pings, warnings) are
   dropped by the adapter (plugin 0.2.1), since the app's users are not operators.
@@ -202,8 +207,8 @@ attachment that Hermes hands over separately (cron `MEDIA:` tags) becomes its ow
 row with the header `[Delivered by the assistant: attachment]` and a `media://`
 reference as its text. The
 model sees the row on the next turn, so the agent can refer to what it sent. The
-app reads it through the normal session history: `GET /api/sessions/{id}/messages`
-exposes `display_kind`. The app strips the header and renders the row as an
+app reads it through the normal session history: gateway `session.history` exposes
+`display_kind`. The app strips the header and renders the row as an
 assistant message labeled with the job name. Cron's own `Cronjob Response:`
 wrapper is removed by the plugin before writing.
 
@@ -245,7 +250,8 @@ delivery id and retried with backoff; Hermes cron itself is at-most-once.
 
 Media: Hermes v0.22.5 hands cron `MEDIA:` attachments to the adapter as separate
 calls without job or execution identity, so the plugin cannot attach them to the
-preceding text row. The plugin's prompt section therefore asks the agent to share
+preceding text row. The plugin's prompt section (app chats) and platform hint (cron
+runs) therefore ask the agent to share
 files through the app's `media://` outbox convention inside the answer text (one
 atomic row). Stray `MEDIA:` attachments still arrive, each as its own attachment
 row with `notify: false`.
@@ -284,12 +290,13 @@ content-free lifecycle events and [DEBUGGING.md](DEBUGGING.md) for reconstructio
 
 ## System prompt sections (WP76)
 
-The plugin registers `agentic_agency.delivery` (cross-platform schedule/media
-guidance) and `agentic_agency.approvals` (plain-language explanation before a
-potentially gated tool call). The latter renders only for `api_server` sessions,
-including app chats and other API clients; Telegram, CLI, and cron delivery
-sessions receive no approval section. Hermes v0.22.5 exposes platform metadata,
-not an app-client marker. Sections are frozen into persisted session prompts,
+The plugin registers `agentic_agency.delivery` (schedule/media guidance) and
+`agentic_agency.approvals` (plain-language explanation before a potentially gated tool call).
+Both render only for chats that the app registered with
+`plugin.agentic_agency.session.register`. Hermes Desktop, Telegram, CLI, and cron delivery
+sessions receive neither. A cron run that delivers to `agentic_agency` gets the delivery
+rules from the platform's `platform_hint`.
+Sections are frozen into persisted session prompts,
 so check rollout in a new chat. Approvals register independently of private
 configuration and delivery setup, with their own failure warning and unload
 cleanup. Delivery guidance retains delivery's host-API checks and cleanup. See [the plugin prompt contract and pinned source](../hermes-plugin/README.md#system-prompt-sections).

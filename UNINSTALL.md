@@ -15,10 +15,10 @@ its data. Get the user's explicit OK before deleting anything (step 3).
 - What they **lose**: sending files/documents to the assistant, voice messages transcribed by
   the assistant, media replies, and (if configured) push notifications.
 - What gets **deleted from this machine**: the `agency-bff` binary, its background service, and
-  its data directory - including the config (with the gateway-key copy and pairing-token hash)
+  its data directory - including the config (with the pairing-token hash)
   and any not-yet-cleaned uploads in the inbox/outbox.
-- The Hermes gateway and its API key keep working unchanged; the key was shared with the BFF,
-  not owned by it. If the user wants the key rotated anyway, that is a separate gateway task.
+- The Hermes gateway keeps working unchanged. A config from an older BFF can still hold a copy of
+  the gateway API key. If the user wants that key rotated, that is a separate gateway task.
 - Removal is complete: the install touched nothing else on the machine.
 
 ## 2. Inventory (read-only)

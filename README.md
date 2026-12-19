@@ -11,6 +11,9 @@ step-by-step guide; this README only covers getting the right binary.
 
 ## Versioning
 
+- Version 0.30.0: connects to the Hermes gateway Webapp (`hermes-gateway-v1`, usually port 9120)
+  instead of the API server. Needs Hermes v1.0.5 or newer and Hermes plugin v0.3.0. The app signs
+  in with the Webapp username and password. See UPDATE.md section 27.
 - Version 0.29.5: shows the last known Claude usage while Anthropic rate-limits its usage endpoint
   (up to 6 hours, marked stale with its fetch time) and refreshes Claude usage at most every 10
   minutes. See UPDATE.md section 25.

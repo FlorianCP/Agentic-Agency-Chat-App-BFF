@@ -415,3 +415,69 @@ credential failure still clears it. It refreshes Claude usage at most every 10 m
 matching change show such a reading with its "as of" time; older apps hide readings older than two
 minutes. Update the BFF with the normal procedure above; no state migration is needed.
 
+## 26. Hermes v0.23.6 compatibility in plugin 0.2.4
+
+Hermes v0.23.6 moved the completion-note and resume-lineage calls off the deprecated
+`hermes_state.SessionDB` stand-in onto the storage interface (`persistence_assembly`). Plugin 0.2.3
+then leaves delivery inert on v0.23.6 (one warning: "Agentic Agency delivery inert: host APIs or
+private delivery storage unavailable"), so the `agentic_agency` platform never connects and scheduled
+jobs cannot deliver into app chats. Plugin 0.2.4 uses whichever API the host provides and behaves
+exactly as before on v0.22.5 to v0.23.5; no BFF change and no state migration are needed.
+
+Install plugin v0.2.4 (commit `f0b2a78c5608423f29ffb4c6e003f7972e73a637`) for every served profile **before** updating Hermes to
+v0.23.6:
+
+```sh
+hermes plugins install https://github.com/FlorianCP/Agentic-Agency-Chat-App-Hermes-Plugin.git --ref f0b2a78c5608423f29ffb4c6e003f7972e73a637 --force --no-enable
+```
+
+Follow the per-profile recipe in [PLUGIN.md](PLUGIN.md), then restart the gateway. After the restart the
+gateway log must show `✓ agentic_agency connected` for every served profile and capabilities must report
+plugin version 0.2.4. Reinstallation and gateway restart on personal production services require
+separate explicit approval. This document does not authorize them.
+
+## 27. Migration to the gateway Webapp in 0.30.0 (plugin 0.3.0) (required)
+
+BFF 0.30.0 moves every chat path from the OpenAI-compatible API server to the gateway's native
+protocol, `hermes-gateway-v1`. The app signs in to the gateway Webapp on port 9120. This is a
+required migration: update the BFF and the plugin together, then restart the gateway. Plugin
+0.3.0 delivers app chats through gateway sessions, so it is required together with BFF 0.30.0.
+
+The BFF configuration changes:
+
+- `gateway.hermes_bin`: the absolute path of the `hermes` binary. The BFF runs
+  `hermes gateway attach --json` with this binary to mint a single-use sign-in for each
+  connection. No gateway secret is involved.
+- `gateway.hermes_home`: the absolute path of the Hermes home directory. The BFF reads the
+  gateway endpoint and control socket from this directory.
+- Both keys must be absolute paths. A relative path fails validation. When a key is absent the
+  BFF uses the standard per-user install: `~/.local/bin/hermes` and `~/.hermes`.
+- The old `gateway.base_url` and `gateway.api_key` keys are ignored. Remove them or leave them.
+- `limits.max_upload_bytes` defaults to 100 MiB when the stored config omits it. Keep an
+  explicit value if you want a different cap.
+
+Update the BFF with the normal procedure in sections 2 to 4. The BFF runs
+`hermes gateway attach --json` to get a single-use ticket, so it must run as the same user as the
+gateway. Then reinstall plugin v0.3.0 (commit `c289aa614c6576216c5aa237655728b7ae15c913`) for
+every served profile with the recipe in PLUGIN.md, and restart the Hermes gateway so the plugin
+loads.
+
+```sh
+hermes plugins install https://github.com/FlorianCP/Agentic-Agency-Chat-App-Hermes-Plugin.git --ref c289aa614c6576216c5aa237655728b7ae15c913 --force --no-enable
+```
+
+Plugin 0.3.0 needs Hermes v1.0.5 or later: it uses `ctx.register_rpc`, the `llm_request`
+middleware, and the cron platform hint. This release does not update Hermes itself. No state
+migration is needed.
+
+In the app, sign in to the gateway Webapp with the Webapp username and password. The app uses the
+Hermes native sign-in and stores only a renewable session, never the password. The Webapp must
+offer a password sign-in, as [SETUP.md](SETUP.md) section 4b describes. The phone must reach the
+Webapp port the same way it reaches the BFF. Old chats created
+through the API server do not appear in the gateway chat list. The API server on port 8642 may
+stay enabled for other clients.
+
+Verify: `agency-bff version` reports 0.30.0, `/healthz` is ok, capabilities report plugin version
+0.3.0 for every served profile, and one new chat streams to completion. Reinstallation and gateway
+restart on personal production services require separate explicit approval. This document does not
+authorize them.

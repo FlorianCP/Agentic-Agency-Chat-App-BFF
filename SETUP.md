@@ -19,7 +19,8 @@ and tell the user whether installing is safe and what it means, (2) install, (3)
 
 - The host is likely a **production machine** running the user's live Hermes agent. Be surgical.
 - **Back up before you modify** anything that existed before you started (see section 7).
-- Never print, log, or send anywhere: the gateway API key, the pairing token hash, or APNs keys.
+- Never print, log, or send anywhere: gateway tickets or sign-in secrets, the pairing token hash,
+  or APNs keys.
   The **pairing token plaintext** is shown to the user exactly once, at generation.
 - The BFF sits beside Hermes. Plugin installation/configuration requires a gateway restart;
   obtain explicit approval before each production change or restart.
@@ -40,16 +41,17 @@ Before doing anything, give the user this assessment in your own words:
 - **Why it must run here:** these features need software on the same machine as the agent. The
   gateway API has no push channel or file-attachment transport, so the companion closes those
   gaps locally.
-- **What it gets access to:** its own data directory (uploads and reply media), a Hermes gateway
-  API key you configure for it (used only over localhost, to watch run completion), and - only if
-  the user wants push - an Apple push key they provide. It does **not** proxy or store chats.
+- **What it gets access to:** its own data directory (uploads and reply media), a local
+  connection to the Hermes gateway (with single-use tickets from the `hermes` CLI, to watch runs),
+  and - only if the user wants push - an Apple push key they provide. It does **not** proxy or
+  store chats.
 - **What it does not change:** the app keeps talking to the gateway directly for sessions,
   history, and turn submission. If the BFF stops, history remains readable and accepted text
   turns reconcile, while streaming and upload-dependent sends report the companion outage.
-- **The risk surface, honestly:** a new network service holding a gateway key. The gateway key is
-  powerful (full agent access), which is why it stays in a `0600` file on this machine, is never
-  sent to the phone, and why the BFF's own port should be exposed exactly as narrowly as the
-  gateway already is. Uninstall is two commands (section 8).
+- **The risk surface, honestly:** a new network service that runs next to the gateway and can
+  open its local gateway connection (full agent access). The gateway connection stays on this
+  machine. Expose the BFF's own port exactly as narrowly as the gateway already is. Uninstall is
+  two commands (section 8).
 
 Then run the scan (section 2) and give a concrete recommendation.
 
@@ -64,8 +66,9 @@ sw_vers 2>/dev/null          # macOS version, if macOS
 
 # Is a Hermes gateway actually running here, and where?
 ps aux | grep -i "hermes" | grep -v grep
-# API server port: check the hermes config/env for API_SERVER_* ; default is 8642
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8642/health   # expect 200
+# Hermes v1.0 or newer with the Webapp listener (gateway v1, default port 9120).
+# This asks for a one-time ticket. Discard the output: it holds that ticket.
+hermes gateway attach --json >/dev/null && echo "gateway v1 ok"
 
 # Is the default BFF port free? (expect NO output)
 netstat -an | grep -E '[.:]8643\b.*LISTEN'
@@ -85,9 +88,9 @@ df -h ~
   data directory you will use.
 - **Ask first** when: an `~/.agency-bff` directory or running `agency-bff` already exists (this is
   an upgrade/repair, not an install - inventory it and confirm), or disk is tight, or you cannot
-  verify the gateway's health endpoint.
+  verify the gateway with `hermes gateway attach --json`.
 - **Do not proceed** when: there is no Hermes gateway on this host (the BFF is useless elsewhere),
-  or you cannot obtain a gateway API key legitimately (section 4), or the user declines after your
+  or `hermes gateway attach --json` fails (section 2), or the user declines after your
   assessment.
 
 ## 3. Install the binary
@@ -115,11 +118,11 @@ and do not store it anywhere else** (only its hash lives in the config).
 
 Then fill in `~/.agency-bff/config.json` using the generated structure:
 
-1. **Gateway:** `gateway.base_url` - the local API server address (normally
-   `http://127.0.0.1:8642`). `gateway.api_key` - the Hermes `API_SERVER_KEY`. Hermes has exactly
-   one key per gateway, so the BFF shares the key the app uses - get the user's explicit OK and
-   explain: the key stays in a `0600` file on this machine, and rotating it later means updating
-   the gateway, the BFF config, and the app together.
+1. **Gateway:** `gateway.hermes_bin` - the absolute path of the `hermes` CLI (default
+   `~/.local/bin/hermes`; check `command -v hermes`). `gateway.hermes_home` - the `HERMES_HOME`
+   of the gateway (default `~/.hermes`). The BFF needs no gateway key. It runs
+   `hermes gateway attach --json` to get a single-use ticket, so it must run as the same user as
+   the gateway. Older `gateway.base_url` and `gateway.api_key` values are ignored.
 2. **Listen address:** default `127.0.0.1:8643` is only reachable from this machine. For the
    phone to reach the BFF, expose it **the same way the gateway is already exposed** (LAN bind
    like `0.0.0.0:8643`, a Tailscale interface address, or an existing reverse proxy). Do not
@@ -177,37 +180,32 @@ Then fill in `~/.agency-bff/config.json` using the generated structure:
    an 18 GB warning threshold, and a 10 GB host-free-space floor. An upgrade automatically moves
    legacy `data/inbox` and `data/outbox` contents and leaves a compatibility symlink at the old
    inbox path. Do not remove that symlink; older chats can contain absolute inbox paths.
-6. **Optional - gateway tools for API sessions (ASK THE USER; their call, either answer is
-   fine):** check what the gateway currently exposes to API sessions:
+6. **Optional - agent tools for app chats (ASK THE USER; their call, either answer is
+   fine):** gateway v1 app chats use the `cli` list in `platform_toolsets` of
+   `~/.hermes/config.yaml`. When the key is absent, Hermes applies its default tools. Check what
+   is enabled:
 
    ```sh
-   curl -s -H "Authorization: Bearer <API_SERVER_KEY>" http://127.0.0.1:8642/v1/toolsets
+   hermes tools list --platform cli
    ```
 
-   On many installs the `terminal` and `code_execution`/`execute_code` tools are disabled or
-   blocked for API sessions. Present the trade-off to the user and let them decide:
+   Present the trade-off to the user and let them decide:
 
    - **Why enabling helps:** the features the BFF unlocks lean on the agent doing local work.
-     With shell/code tools the agent can transcribe voice messages directly (e.g. run whisper
-     on the uploaded audio), convert and inspect the files the user sends (unpack archives,
-     process spreadsheets), and produce media replies into the outbox (TTS audio via Piper,
-     rendered charts, video clips). Without them, the agent depends on whatever skills happen
-     to cover these - voice transcription in particular becomes hit-or-miss.
-   - **The risk, honestly:** enabling them means anyone holding the gateway API key can run
-     arbitrary commands on this machine through an API session. The key is already powerful
-     (full agent access), but shell access removes a containment layer - both against a leaked
-     key and against agent mistakes. The key lives in the app's Keychain and this BFF's `0600`
-     config; the user must be comfortable with that trust chain.
+     With `terminal` and `code_execution` the agent can transcribe voice messages directly (e.g.
+     run whisper on the uploaded audio), convert and inspect the files the user sends (unpack
+     archives, process spreadsheets), and produce media replies into the outbox (TTS audio via
+     Piper, rendered charts, video clips). Without them, the agent depends on whatever skills
+     happen to cover these - voice transcription in particular becomes hit-or-miss.
+   - **The risk, honestly:** anyone who can sign in to the gateway can then run commands on this
+     machine through the agent. Shell access removes a containment layer, both against a leaked
+     sign-in secret and against agent mistakes.
 
-   If the user says **yes**: hermes resolves tools per platform via `platform_toolsets` in
-   `~/.hermes/config.yaml` - add an `api_server` entry there (e.g. the same toolset bundle the
-   `cli` platform uses; back the file up first), restart the gateway **only with the user's
-   explicit OK** (it interrupts running sessions), then verify with `/v1/toolsets` that
-   `terminal` reports enabled **for platform `api_server`** - asking the agent on another
-   platform (Telegram etc.) answers for that platform, not this one. Sessions created before
-   the change may keep the old toolset; test in a fresh session. If **no**: everything still
-   works; recommend a local transcription skill (e.g. whisper) so voice messages transcribe
-   reliably.
+   If the user says **yes**: add the tools to the `cli` list (back the file up first). The `cli`
+   list also applies to the Hermes terminal and desktop clients. Restart the gateway **only with
+   the user's explicit OK** (it interrupts running sessions). Test in a new chat. If **no**:
+   everything still works; recommend a local transcription skill (e.g. whisper) so voice messages
+   transcribe reliably.
 
 ## 4a. REQUIRED: install the Agentic Agency Hermes plugin
 
@@ -226,13 +224,35 @@ and install/enable
 production config, installing the plugin, or restarting BFF/Hermes on a production host.
 Start the BFF service in section 5 and restart each affected Hermes gateway only after the
 operator approves its restart, then verify Connected and version through `GET /v1/bff/capabilities`: require `plugin.connected: true`, version
-`0.2.3`, and `plugin.reasoning_stream: true`. For every served profile, require an entry in
-`plugin.profiles` with version `0.2.3`, `reasoning_stream: true`, `delivery_platform: true`
+`0.3.0`, and `plugin.reasoning_stream: true`. For every served profile, require an entry in
+`plugin.profiles` with version `0.3.0`, `reasoning_stream: true`, `delivery_platform: true`
 (Hermes v0.22.5 or newer; it lets scheduled jobs deliver into app chats), and `last_seen` within
 120 seconds. If a profile restricts `platform_toolsets`, merge `agentic_agency` into its lists and
-keep `cronjob` for `api_server`. A connected default profile alone does not verify multiplexed profiles.
+keep `cronjob` for `cli` (app chats). A connected default profile alone does not verify multiplexed profiles.
 Generate the shared BFF secret once and reuse it in every profile's private plugin config;
 do not regenerate it for each profile. Then verify a watched run's runtime receipt.
+
+## 4b. REQUIRED: check the Webapp sign-in
+
+The app signs in to the gateway Webapp (gateway v1, default port 9120) with a username and
+password, through the Hermes native sign-in. The app stores only a renewable session, never the
+password.
+
+1. Check that `webapp.enabled` is `true` in the gateway's `config.yaml`. Note the Webapp host and
+   port. Ask first before you change that configuration on a production host.
+2. Check that the Webapp offers a password sign-in. This must list a provider with
+   `"supports_password": true`:
+
+   ```sh
+   curl -s http://127.0.0.1:<webapp-port>/api/auth/providers
+   ```
+
+3. If no such provider is listed, ask the user to set a Webapp password. The user runs
+   `hermes webapp password --username <name>` and types the password at its prompt. Never choose,
+   read or store the password for the user. The new password takes effect at the gateway restart
+   in section 5.
+4. Expose the Webapp port the same way as the BFF (section 4, listen address). The app requires
+   `https://` for non-local addresses.
 
 ## 5. REQUIRED: run as a keep-alive service and verify
 
@@ -293,13 +313,17 @@ Give the user exactly this, filled in:
 
 > The companion service is installed and healthy.
 >
-> In the **Agentic Agency ChatApp** live onboarding companion step (or Settings -> Connection
-> when editing an existing pairing), enter:
+> In the **Agentic Agency ChatApp** live onboarding, first enter:
 >
-> - **URL:** `<the reachable base URL, e.g. https://klaushaus.tail1234.ts.net:8643>`
+> - **Hermes address:** `<the reachable Webapp base URL, e.g. https://myhost.tail1234.ts.net:9120>`
+> - **Username** and **password:** your Hermes Webapp sign-in (section 4b)
+>
+> Then, in the companion step (or Settings -> Connection when editing an existing pairing), enter:
+>
+> - **URL:** `<the reachable base URL, e.g. https://myhost.tail1234.ts.net:8643>`
 > - **Pairing token:** `<the token printed by init>`
 >
-> Tap **Connect and verify**. The app requires BFF version 0.28.0 or newer and the enabled
+> Tap **Connect and verify**. The app requires BFF version 0.30.0 or newer and the enabled
 > Hermes plugin, and will confirm the required baseline:
 > file & voice-memo sending, rich media replies<if push configured>, and notifications when your
 > assistant finishes while the app is closed</if>.

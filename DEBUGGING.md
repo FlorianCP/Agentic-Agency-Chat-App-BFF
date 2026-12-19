@@ -220,7 +220,8 @@ records to recover status/duration even if the plugin lost the HTTP response.
 Common failure signatures:
 
 - No target rewrite: inspect `cronjob_manage` action, originating platform and explicit target.
-  Only api_server create with missing/origin target or update with explicit origin is rewritten.
+  Only a gateway client (`desktop` surface) create with missing/origin target or update with
+  explicit origin is rewritten (`reason=app_origin`).
   Explicit targets, other channels, and jobs created before these logs legitimately have no rewrite.
 - `transcript_deferred` with `reason=active_turn_lease`: a live turn owns the transcript. Expect
   a retry with backoff, then the committed row. `dropped` shows terminal age/attempt budgets.
