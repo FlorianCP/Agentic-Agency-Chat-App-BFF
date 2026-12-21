@@ -11,6 +11,9 @@ step-by-step guide; this README only covers getting the right binary.
 
 ## Versioning
 
+- Version 0.30.1: fixes for the gateway Webapp. Live call control works with current Hermes
+  adapters, `plugin.request` no longer waits for the BFF, and push previews omit the Hermes runtime
+  footer. Hermes plugin v0.3.0 is unchanged. See UPDATE.md section 28.
 - Version 0.30.0: connects to the Hermes gateway Webapp (`hermes-gateway-v1`, usually port 9120)
   instead of the API server. Needs Hermes v1.0.5 or newer and Hermes plugin v0.3.0. The app signs
   in with the Webapp username and password. See UPDATE.md section 27.

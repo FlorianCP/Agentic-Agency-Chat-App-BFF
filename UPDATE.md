@@ -130,7 +130,7 @@ feature enablement is needed. Existing device log uploads remain compatible. Fol
 [`LOGGING.md`](LOGGING.md) for request IDs, query selectors, pagination headers, and full-fidelity
 log handling. Version 0.20.0 does not provide these additions.
 
-## 7. Roll back if verification fails
+## Roll back if verification fails
 
 ```sh
 cp "$INSTALLED.previous" "$INSTALLED.new"
@@ -481,3 +481,20 @@ Verify: `agency-bff version` reports 0.30.0, `/healthz` is ok, capabilities repo
 0.3.0 for every served profile, and one new chat streams to completion. Reinstallation and gateway
 restart on personal production services require separate explicit approval. This document does not
 authorize them.
+
+## 28. Gateway fixes in 0.30.1
+
+BFF 0.30.1 fixes three problems that appeared with the gateway Webapp.
+
+- Hermes asks its viewers one at a time for a `plugin.request`. A silent BFF held each request
+  until its deadline. The BFF now declines it at once (JSON-RPC error -32601). The next viewer, the
+  app, answers it.
+- Push previews no longer include the Hermes runtime footer.
+- The live call control helper now accepts the typed history item (`"type": "message"`) of current
+  Hermes adapters. Before, every live control request failed with HTTP 502. Spoken approval and
+  spoken hang-up in live calls did not work. The helper is embedded in the binary.
+
+Update the BFF with the normal procedure above. No state migration is needed. No plugin change is
+needed: the plugin stays at 0.3.0. Confirm that `agency-bff version` reports 0.30.1. Updating the
+BFF on a personal production service requires separate explicit approval. This document does not
+authorize it.
