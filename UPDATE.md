@@ -498,3 +498,18 @@ Update the BFF with the normal procedure above. No state migration is needed. No
 needed: the plugin stays at 0.3.0. Confirm that `agency-bff version` reports 0.30.1. Updating the
 BFF on a personal production service requires separate explicit approval. This document does not
 authorize it.
+
+## 29. Time limits of prompts in 0.30.2
+
+BFF 0.30.2 passes on more of what the gateway says about approvals and questions.
+
+- Hermes 1.0.8 sends a time limit with each approval and question (`timeout_s`, `created_at`,
+  `deadline_at`). The BFF now forwards these fields unchanged. The app can show the time left also
+  when it gets the prompt from the BFF. Older gateways send no limit; the BFF then adds none.
+- The BFF reports each answered prompt once. Before, the gateway event and the snapshot check could
+  both report the same answer.
+
+Update the BFF with the normal procedure above. No state migration, configuration change or plugin
+change is needed: the plugin stays at 0.3.0. Confirm that `agency-bff version` reports 0.30.2.
+Updating the BFF on a personal production service requires separate explicit approval. This document
+does not authorize it.

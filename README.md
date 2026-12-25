@@ -11,6 +11,9 @@ step-by-step guide; this README only covers getting the right binary.
 
 ## Versioning
 
+- Version 0.30.2: forwards the time limit of approvals and questions (`timeout_s`, `created_at`,
+  `deadline_at`; sent by Hermes 1.0.8 and newer) and reports each answered prompt once. Hermes
+  plugin v0.3.0 is unchanged. See UPDATE.md section 29.
 - Version 0.30.1: fixes for the gateway Webapp. Live call control works with current Hermes
   adapters, `plugin.request` no longer waits for the BFF, and push previews omit the Hermes runtime
   footer. Hermes plugin v0.3.0 is unchanged. See UPDATE.md section 28.
