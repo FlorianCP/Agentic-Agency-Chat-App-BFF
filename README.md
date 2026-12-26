@@ -11,6 +11,9 @@ step-by-step guide; this README only covers getting the right binary.
 
 ## Versioning
 
+- Version 0.30.3: counts failed sign-ins per device also behind a proxy on the same machine. New
+  `deploy/https-proxy.sh` sets up HTTPS with Caddy for a gateway in the home network (macOS). Hermes
+  plugin v0.3.0 is unchanged. See UPDATE.md section 30.
 - Version 0.30.2: forwards the time limit of approvals and questions (`timeout_s`, `created_at`,
   `deadline_at`; sent by Hermes 1.0.8 and newer) and reports each answered prompt once. Hermes
   plugin v0.3.0 is unchanged. See UPDATE.md section 29.

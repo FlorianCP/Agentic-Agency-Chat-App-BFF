@@ -72,6 +72,12 @@ launchctl kickstart -k gui/$(id -u)/space.rath.agency-bff
 systemctl --user restart agency-bff
 ```
 
+On macOS, launchd can refuse the first start after the swap. It logs `OS_REASON_CODESIGNING`
+("Launch Constraint Violation"), because it still knows the signature of the old file. It starts the
+service again after about 10 seconds. Wait up to 20 seconds, then check `/healthz` (section 4).
+Expect one crash report from that moment. If the service is not healthy then, read the
+`launchctl print` output.
+
 Do not replace launchd/systemd with a foreground process. Confirm the existing launchd plist still
 has `RunAtLoad` and `KeepAlive`, or the systemd unit still has `Restart=` and remains enabled.
 
@@ -511,5 +517,20 @@ BFF 0.30.2 passes on more of what the gateway says about approvals and questions
 
 Update the BFF with the normal procedure above. No state migration, configuration change or plugin
 change is needed: the plugin stays at 0.3.0. Confirm that `agency-bff version` reports 0.30.2.
+Updating the BFF on a personal production service requires separate explicit approval. This document
+does not authorize it.
+
+## 30. Failed sign-in limit behind a local proxy in 0.30.3
+
+BFF 0.30.3 works correctly behind a proxy on the same machine, for example Caddy with HTTPS
+(`deploy/https-proxy.sh`).
+
+- The BFF blocks a device for a while after too many wrong tokens. Behind a local proxy, all devices
+  had the same address, so one device could block the others. The BFF now reads the device address
+  from the last `X-Forwarded-For` entry, but only when the request comes from this machine. A device
+  in the network cannot use this header to hide its own address.
+
+Update the BFF with the normal procedure above. No state migration, configuration change or plugin
+change is needed: the plugin stays at 0.3.0. Confirm that `agency-bff version` reports 0.30.3.
 Updating the BFF on a personal production service requires separate explicit approval. This document
 does not authorize it.
