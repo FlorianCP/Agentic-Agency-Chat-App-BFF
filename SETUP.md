@@ -224,8 +224,8 @@ and install/enable
 production config, installing the plugin, or restarting BFF/Hermes on a production host.
 Start the BFF service in section 5 and restart each affected Hermes gateway only after the
 operator approves its restart, then verify Connected and version through `GET /v1/bff/capabilities`: require `plugin.connected: true`, version
-`0.3.0`, and `plugin.reasoning_stream: true`. For every served profile, require an entry in
-`plugin.profiles` with version `0.3.0`, `reasoning_stream: true`, `delivery_platform: true`
+`0.3.1`, and `plugin.reasoning_stream: true`. For every served profile, require an entry in
+`plugin.profiles` with version `0.3.1`, `reasoning_stream: true`, `delivery_platform: true`
 (Hermes v0.22.5 or newer; it lets scheduled jobs deliver into app chats), and `last_seen` within
 120 seconds. If a profile restricts `platform_toolsets`, merge `agentic_agency` into its lists and
 keep `cronjob` for `cli` (app chats). A connected default profile alone does not verify multiplexed profiles.
@@ -323,7 +323,7 @@ Give the user exactly this, filled in:
 > - **URL:** `<the reachable base URL, e.g. https://myhost.tail1234.ts.net:8643>`
 > - **Pairing token:** `<the token printed by init>`
 >
-> Tap **Connect and verify**. The app requires BFF version 0.30.3 or newer and the enabled
+> Tap **Connect and verify**. The app requires BFF version 0.30.4 or newer and the enabled
 > Hermes plugin, and will confirm the required baseline:
 > file & voice-memo sending, rich media replies<if push configured>, and notifications when your
 > assistant finishes while the app is closed</if>.

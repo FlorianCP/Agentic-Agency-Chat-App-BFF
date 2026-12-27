@@ -1,6 +1,6 @@
 # Hermes companion channel (WP56 first slice)
 
-Release: BFF 0.30.3 with Hermes plugin 0.3.0 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
+Release: BFF 0.30.4 with Hermes plugin 0.3.1 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
 
 The stdlib-only `agentic_agency` Hermes plugin restores model attribution and live
 reasoning when the gateway omits them. The BFF continues to own app pairing,
@@ -52,8 +52,8 @@ PY
 Install the reviewed public plugin release for the intended profile, pinned by
 its full commit (replace `FULL_40_CHARACTER_COMMIT` with that release's commit):
 
-Current release: **v0.3.0**, commit `c289aa614c6576216c5aa237655728b7ae15c913`
-(paired with BFF 0.30.3).
+Current release: **v0.3.1**, commit `fe1f546a553b52bf33adc0bcd4caae868c98e5c4`
+(paired with BFF 0.30.4).
 
 ```sh
 hermes plugins install 'https://github.com/FlorianCP/Agentic-Agency-Chat-App-Hermes-Plugin.git' --ref FULL_40_CHARACTER_COMMIT --no-enable
@@ -171,7 +171,11 @@ an `agentic_agency` messaging platform. Cron jobs (and the plugin's
 
 ### Targets
 
-- `agentic_agency:<hermes session id>` delivers into that app chat. A job created
+- `agentic_agency_chat` (plugin 0.3.1) delivers into the app chat that created the job. It takes
+  the chat from the job's origin, never from the model, and falls back to the inbox. On Hermes
+  1.1.1, a job created from an app chat without `deliver` (or with `origin`) gets this target.
+  Hermes counts it as the user's own chat, so two reminders share one approval card.
+- `agentic_agency:<hermes session id>` delivers into that app chat. On older Hermes, a job created
   from an app chat without `deliver` (or with `origin`) is rewritten to the
   current chat (only chats the app registered, not Hermes Desktop chats) by the plugin's `tool_request` middleware on `cronjob_manage`; an
   update is rewritten only for an explicit `origin`, so it never moves a job that

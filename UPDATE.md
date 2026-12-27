@@ -534,3 +534,22 @@ Update the BFF with the normal procedure above. No state migration, configuratio
 change is needed: the plugin stays at 0.3.0. Confirm that `agency-bff version` reports 0.30.3.
 Updating the BFF on a personal production service requires separate explicit approval. This document
 does not authorize it.
+
+## 31. Approval cards and reminders on Hermes 1.1.1 in 0.30.4 (plugin 0.3.1)
+
+BFF 0.30.4 and Hermes plugin 0.3.1 complete the support for Hermes 1.1.1 approval cards.
+
+- A card for several scheduled jobs now names every job in the notification and the Live
+  Activity. Approve works there when every name fits.
+- A connector card says what it does and to whom in the notification.
+- With the message preview off, notifications stay as before.
+- With plugin 0.3.1, reminders that answer into an app chat share one card. Hermes treats them
+  like messages to the user's own chat: without their own toolsets, they can only read.
+- Jobs that exist keep their target. No job changes during the update.
+
+Update the BFF with the normal procedure above and the plugin as described in PLUGIN.md, then
+restart the gateway. No state migration or configuration change is needed. Jobs created with
+plugin 0.3.1 use the target `agentic_agency_chat`; plugin 0.3.0 cannot deliver them.
+Confirm that `agency-bff version` reports 0.30.4.
+Updating the BFF, the plugin or the gateway on a personal production service requires separate
+explicit approval. This document does not authorize it.

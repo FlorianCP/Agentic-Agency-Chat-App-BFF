@@ -11,6 +11,10 @@ step-by-step guide; this README only covers getting the right binary.
 
 ## Versioning
 
+- Version 0.30.4: approval cards of Hermes 1.1.1 say more in notifications and the Live Activity.
+  A card for several scheduled jobs names every job. A connector card says what it does and to
+  whom. Hermes plugin v0.3.1 lets several reminders for an app chat share one card. Update both.
+  See UPDATE.md section 31.
 - Version 0.30.3: counts failed sign-ins per device also behind a proxy on the same machine. New
   `deploy/https-proxy.sh` sets up HTTPS with Caddy for a gateway in the home network (macOS). Hermes
   plugin v0.3.0 is unchanged. See UPDATE.md section 30.
