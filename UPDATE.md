@@ -553,3 +553,24 @@ plugin 0.3.1 use the target `agentic_agency_chat`; plugin 0.3.0 cannot deliver t
 Confirm that `agency-bff version` reports 0.30.4.
 Updating the BFF, the plugin or the gateway on a personal production service requires separate
 explicit approval. This document does not authorize it.
+
+## 32. Phone integrations and saved logins in 0.31.0 (plugin 0.4.0)
+
+BFF 0.31.0 and Hermes plugin 0.4.0 add the phone integrations of app 0.4.0 and the card for website logins.
+
+- The plugin gets tools for Health, location, place alerts, calendar, reminders, contacts and alarms. Hermes sees a
+  tool only after the user allows that service in the app. Everything is off at first.
+- At "Ask each time", the phone shows a card and the user decides. At "Always allow", the phone answers alone.
+- The BFF can keep copies in its data folder: Health days, the last position, 14 days of calendar, open reminders,
+  and a position history that the user turns on. "Don't allow" deletes the copy. Backups of the data folder
+  contain these copies.
+- Before the assistant uses a saved website login, the user must approve it. The password never reaches the model.
+- An app before 0.4.0 works as before and does not see the new parts.
+
+Update the BFF with the normal procedure above and the plugin as described in PLUGIN.md, for each profile that has
+the plugin. Then restart the gateway. No state migration or configuration change is needed. Update both together:
+plugin 0.4.0 with an older BFF registers no phone tool.
+If the Hermes config restricts the toolsets, the toolset `agentic_agency` must be enabled, or the model does not see the tools.
+Confirm that `agency-bff version` reports 0.31.0 and that capabilities report plugin version 0.4.0.
+Updating the BFF, the plugin or the gateway on a personal production service requires separate
+explicit approval. This document does not authorize it.

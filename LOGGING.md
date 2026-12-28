@@ -197,6 +197,12 @@ The plugin generates an `X-Request-ID` for each HTTP attempt and logs it before 
 | BFF | `push.delivery_suppressed`, `push.delivery_scheduled`, `push.delivery_completed` | suppression `reason`, limiter `identity`, `hourly_count`, `hourly_limit`, `job_window_seconds`, `retry_after_seconds`; device count or attempted/sent/failed/invalidated counts |
 | BFF | `push.delivery_device_result`, `push.delivery_device_load_failed`, `push.delivery_device_removal_failed` | hashed `device_key` (never a token), environment, sent/invalidated, HTTP status/reason; storage error for device store failures |
 | BFF | `delivery.media_stored`, `delivery.media_rejected`, `delivery.media_failed` | `ref`, `declared_bytes`, fixed reason, upload limit or storage error; correlation headers are logged only when their delivery/session/profile validators pass |
+| BFF | `phone_data.settings_saved`, `phone_data.upload_saved`, `phone_data.copy_deleted`, `phone_data.read`, `phone_data.requested`, `phone_data.refused`, `phone_data.storage_failed` | service, level (`<service>_level`), status, `item_count`, `phone_request_id`, `notification`; never a value, metric, date or purpose |
+| BFF | `phone_data.event_saved`, `phone_data.event_waits`, `phone_data.event_ended`, `phone_data.event_check_failed`, `phone_data.event_storage_failed` | `phone_event_id`, `kind`, `repeated`, `retry_seconds`, `status`; never the place, the task or the text of a gateway error |
+| BFF | `push.delivery_completed` with category `login.request` | `run_id`, `session_id` and the counts; never the website or the kind of the request |
+| BFF | `gateway.plugin_request_declined` | none; Hermes then asks the next viewer |
+| Hermes plugin | `phone.tool_registered`, `phone.tool_finished` | `service`, `status`, `source`, `stale`, `row_count` |
+| Hermes plugin | `phone.event_finished`, `phone.event_failed` | `status`, `job_id`, `error_type`; never the task or the place |
 | App | `delivery.received`, `delivery.inbox_processed` | notify/inbox, cursor, refresh decision and previous foreground refresh |
 | App | `delivery.push_received`, `delivery.push_tapped`, `delivery.push_routed` | source, category, presentation suppression, action and routing outcome |
 | App | `delivery.routed`, `delivery.refresh`, `delivery.activity_recorded`, `delivery.unread_updated`, `delivery.pending_toast_resolved` | active/known chat, notify, toast/unread decisions, reason, history/catalog refresh decision, activity disposition |

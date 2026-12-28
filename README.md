@@ -11,6 +11,10 @@ step-by-step guide; this README only covers getting the right binary.
 
 ## Versioning
 
+- Version 0.31.0: phone integrations of app 0.4.0 (Health, location, place alerts, calendar,
+  reminders, contacts, alarms) and approval cards for saved website logins. Everything is off until
+  the user allows it in the app. The BFF can keep copies of allowed data in its data folder. Needs
+  Hermes plugin v0.4.0; update both. See UPDATE.md section 32.
 - Version 0.30.4: approval cards of Hermes 1.1.1 say more in notifications and the Live Activity.
   A card for several scheduled jobs names every job. A connector card says what it does and to
   whom. Hermes plugin v0.3.1 lets several reminders for an app chat share one card. Update both.

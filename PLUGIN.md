@@ -1,6 +1,6 @@
 # Hermes companion channel (WP56 first slice)
 
-Release: BFF 0.30.4 with Hermes plugin 0.3.1 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
+Release: BFF 0.31.0 with Hermes plugin 0.4.0 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
 
 The stdlib-only `agentic_agency` Hermes plugin restores model attribution and live
 reasoning when the gateway omits them. The BFF continues to own app pairing,
@@ -21,11 +21,17 @@ locations, without printing it or adding it to shell history:
 
 For example, this local operator script updates both private config files without
 showing the secret. Set `HERMES_HOME` to the intended profile first. Preserve
-existing BFF configuration and keep both services on the same host. For multiple served or
-multiplexed profiles, generate the shared secret only once, then write the same secret and
-BFF URL into every profile's private plugin config. Do not rerun this secret-generating
-script for each profile, which would invalidate the earlier profiles. Install/enable the
-plugin and set `plugins.stream_reasoning_deltas: true` in every served profile.
+existing BFF configuration and keep both services on the same host.
+
+**One profile is enough.** Install the plugin only in the main profile (`default`). The app opens
+only the chats of this profile. Other profiles on the same gateway do not need it. Add it to another
+profile only when the scheduled jobs of that profile must deliver into the app. In that case:
+
+1. Write the same secret and BFF URL into the private plugin config of that profile. Do not run the
+   script below again. A new secret disconnects the first profile.
+2. Install and enable the plugin there, and set `plugins.stream_reasoning_deltas: true`.
+3. Update all profiles that have the plugin together. The app shows the plugin as outdated when one
+   of them is old.
 
 ```sh
 python3 - <<'PY'
@@ -52,8 +58,8 @@ PY
 Install the reviewed public plugin release for the intended profile, pinned by
 its full commit (replace `FULL_40_CHARACTER_COMMIT` with that release's commit):
 
-Current release: **v0.3.1**, commit `fe1f546a553b52bf33adc0bcd4caae868c98e5c4`
-(paired with BFF 0.30.4).
+Current release: **v0.4.0**, commit `6b75fc471b2000d2faa09a762e60067e9bea7d4c`
+(paired with BFF 0.31.0).
 
 ```sh
 hermes plugins install 'https://github.com/FlorianCP/Agentic-Agency-Chat-App-Hermes-Plugin.git' --ref FULL_40_CHARACTER_COMMIT --no-enable
@@ -74,7 +80,9 @@ plugins:
 ```
 
 Reload the BFF configuration by restarting the BFF and restart Hermes to load the
-plugin. On a production host, every configuration write, BFF update/restart, and Hermes
+plugin. If the Hermes dashboard runs as its own service, restart it too (see
+[Update and uninstall](#update-and-uninstall)).
+On a production host, every configuration write, BFF update/restart, and Hermes
 restart needs explicit approval for that specific production action. Installation
 instructions do not authorize those actions. No gateway rollback is part of this
 channel setup.
@@ -94,7 +102,7 @@ The reusable `requirePluginAuth` middleware also protects WP66's implemented
 
 A batch contains `plugin_version`, optional `hermes_version`, `profile`, and an
 `events` array of `hello` (also accepted as `heartbeat`), `runtime`, and `reasoning`
-events. Hello reports `hooks` and `stream_reasoning_deltas`; runtime reports
+events. Hello reports `hooks`, `stream_reasoning_deltas` and optional `login_approval`; runtime reports
 `session_id`, `turn_id`, `api_call`, `provider`, `model`, and optional
 `response_model`; reasoning reports `session_id`, `turn_id`, `seq`, and `delta`.
 Limits are 256 events and 256 KiB per request. Responses: 204 accepted, 400 invalid
@@ -110,6 +118,8 @@ connected `default` profile, then the first connected profile by name (or the
 same preference among stale profiles when none is connected). Version and last_seen are null before hello. `run_runtime: true` is
 advertised both alongside existing flat flags and under `features.run_runtime`.
 Existing app decoders ignore these additive keys.
+A profile without a hello for 15 minutes is forgotten while another profile is connected. Without
+any connected profile the gateway is down, so all profiles stay in the list.
 
 `GET /v1/runs/{run_id}/runtime` uses app pairing-token auth. It returns 200 with
 `run_id`, `provider`, `model`, `attribution` (`plugin` or `gateway`), or 404 without
@@ -151,13 +161,29 @@ update/enable the repository plugin according to its README. Set
 any required production approvals. Confirm plugin Connected/version in BFF
 capabilities and exercise a watched run's relay and runtime endpoint.
 
+`hermes gateway restart` does not restart a dashboard that runs as its own service (on macOS often
+`ai.hermes.dashboard`, port 9119). The dashboard loads the plugin too and reports the old version
+until it restarts. The app then changes between "Connected" and "Update needed". After the gateway
+restart, and with approval, restart the dashboard:
+
+```sh
+launchctl print gui/$(id -u)/ai.hermes.dashboard 2>/dev/null | grep -E "state|pid"   # is it there?
+launchctl kickstart -k gui/$(id -u)/ai.hermes.dashboard
+```
+
+Then read the capabilities for about two minutes. Each profile must report only the new version.
+
 On uninstall, run `hermes plugins disable agentic_agency` and
 `hermes plugins remove agentic_agency` for the intended profile,
 remove `$HERMES_HOME/agentic_agency/plugin.json`, and remove the `plugin` object
 from BFF config. Remove `plugins.stream_reasoning_deltas` only if no other plugin
-uses it. Restart the BFF and Hermes after the operator approves when on a production host. Remove
-`runtime_receipts.json` and `plugin_bindings.json` when deleting BFF data, or retain
-them for their normal seven day recovery window. Never delete other plugins' files or configuration.
+uses it. Restart the BFF and Hermes after the operator approves when on a production host. When you
+remove the plugin from only one of several profiles, keep the BFF `plugin` object, restart
+Hermes. The BFF forgets the removed profile 15 minutes after its last hello. Until then the app shows
+"Not connected" for it.
+
+After a complete removal, delete `runtime_receipts.json` and `plugin_bindings.json` together with the
+BFF data, or keep them for their normal seven day recovery window. Never delete other plugins' files or configuration.
 
 ## Scheduled and proactive deliveries (WP66)
 
@@ -292,13 +318,38 @@ Media uploads may include `X-Delivery-ID`, `X-Session-ID`, `X-Delivery-Profile` 
 These additions are optional and older clients ignore them. See [LOGGING.md](LOGGING.md) for
 content-free lifecycle events and [DEBUGGING.md](DEBUGGING.md) for reconstruction commands.
 
+## Phone data
+
+The plugin tool `phone_health` reads the user's Health data. The plugin asks for all levels in
+one call. The plugin routes and all rules are in
+[PRD.md](PRD.md#phone-data-routes-and-state). They use the plugin secret. The live path does not pass
+the BFF: Hermes asks the app with `plugin.request`. The BFF declines each `plugin.request`, so Hermes
+asks the next viewer. It logs `gateway.plugin_request_declined` without content.
+
+All tools are on. The position history is the one read that never asks the phone:
+the plugin gets it from `GET /v1/plugin/phone-data/location/history`.
+
+## Saved logins
+
+The plugin asks the user before the assistant uses a saved login. Rules:
+[plugin README](../hermes-plugin/README.md#saved-logins).
+
+Capabilities add `login_approval` to `plugin` and to each entry of `profiles`, as the hello reported it:
+
+- `true`: Hermes asks before each use, unless the user chose "Always" for that login.
+- `false`: the user turned off all approvals, so nobody is asked.
+- absent: an old plugin, or a Hermes without the vault tool. The app must not claim a protection.
+
+The value can be up to 60 s old. `/yolo` in one chat does not change it.
+
 ## System prompt sections (WP76)
 
-The plugin registers `agentic_agency.delivery` (schedule/media guidance) and
-`agentic_agency.approvals` (plain-language explanation before a potentially gated tool call).
-Both render only for chats that the app registered with
+The plugin registers `agentic_agency.delivery` (schedule/media guidance),
+`agentic_agency.approvals` (plain-language explanation before a potentially gated tool call) and
+`agentic_agency.logins` (no password or code in the chat).
+All render only for chats that the app registered with
 `plugin.agentic_agency.session.register`. Hermes Desktop, Telegram, CLI, and cron delivery
-sessions receive neither. A cron run that delivers to `agentic_agency` gets the delivery
+sessions receive none. A cron run that delivers to `agentic_agency` gets the delivery
 rules from the platform's `platform_hint`.
 Sections are frozen into persisted session prompts,
 so check rollout in a new chat. Approvals register independently of private

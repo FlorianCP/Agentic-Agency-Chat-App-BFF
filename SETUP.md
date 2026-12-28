@@ -211,7 +211,9 @@ Then fill in `~/.agency-bff/config.json` using the generated structure:
 
 BFF 0.28.0 or newer requires this plugin. Without it, model attribution and live thinking
 stay missing on Hermes v0.22.3+. Complete this step before service verification or app handoff.
-Apply it to EVERY Hermes profile the BFF serves, including multiplexed profiles.
+Install it in the main Hermes profile (`default`). The app opens only the chats of this profile, so
+other profiles do not need it. [PLUGIN.md](PLUGIN.md#configuration-and-installation) names the one
+exception.
 
 Follow [PLUGIN.md](PLUGIN.md#configuration-and-installation) to generate a separate
 secret (`openssl rand -hex 32`), write it to BFF `plugin.secret` and
@@ -224,13 +226,11 @@ and install/enable
 production config, installing the plugin, or restarting BFF/Hermes on a production host.
 Start the BFF service in section 5 and restart each affected Hermes gateway only after the
 operator approves its restart, then verify Connected and version through `GET /v1/bff/capabilities`: require `plugin.connected: true`, version
-`0.3.1`, and `plugin.reasoning_stream: true`. For every served profile, require an entry in
-`plugin.profiles` with version `0.3.1`, `reasoning_stream: true`, `delivery_platform: true`
+`0.4.0`, and `plugin.reasoning_stream: true`. For each profile with the plugin, require an entry in
+`plugin.profiles` with version `0.4.0`, `reasoning_stream: true`, `delivery_platform: true`
 (Hermes v0.22.5 or newer; it lets scheduled jobs deliver into app chats), and `last_seen` within
 120 seconds. If a profile restricts `platform_toolsets`, merge `agentic_agency` into its lists and
-keep `cronjob` for `cli` (app chats). A connected default profile alone does not verify multiplexed profiles.
-Generate the shared BFF secret once and reuse it in every profile's private plugin config;
-do not regenerate it for each profile. Then verify a watched run's runtime receipt.
+keep `cronjob` for `cli` (app chats). Then verify a watched run's runtime receipt.
 
 ## 4b. REQUIRED: check the Webapp sign-in
 
@@ -323,7 +323,7 @@ Give the user exactly this, filled in:
 > - **URL:** `<the reachable base URL, e.g. https://myhost.tail1234.ts.net:8643>`
 > - **Pairing token:** `<the token printed by init>`
 >
-> Tap **Connect and verify**. The app requires BFF version 0.30.4 or newer and the enabled
+> Tap **Connect and verify**. The app requires BFF version 0.31.0 or newer and the enabled
 > Hermes plugin, and will confirm the required baseline:
 > file & voice-memo sending, rich media replies<if push configured>, and notifications when your
 > assistant finishes while the app is closed</if>.
