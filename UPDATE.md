@@ -574,3 +574,18 @@ If the Hermes config restricts the toolsets, the toolset `agentic_agency` must b
 Confirm that `agency-bff version` reports 0.31.0 and that capabilities report plugin version 0.4.0.
 Updating the BFF, the plugin or the gateway on a personal production service requires separate
 explicit approval. This document does not authorize it.
+
+## 33. Clean notification texts in 0.31.1 (plugin 0.4.1)
+
+BFF 0.31.1 and Hermes plugin 0.4.1 change only texts and one rule for saved positions.
+
+- Notifications and Live Activities show only the text that the assistant wrote. Markdown marks, the "[heard: ...]"
+  line of a voice message and the interactive cards are left out. This is also true for the text of a question.
+- The BFF does not add the same gap to the position history again after the user deleted the history.
+- The app 0.4.1 works with BFF 0.31.0 and plugin 0.4.0, but asks for this update.
+
+Update the BFF with the normal procedure above and the plugin as described in PLUGIN.md, for each profile that has
+the plugin. Then restart the gateway. No state migration or configuration change is needed.
+Confirm that `agency-bff version` reports 0.31.1 and that capabilities report plugin version 0.4.1.
+Updating the BFF, the plugin or the gateway on a personal production service requires separate
+explicit approval. This document does not authorize it.

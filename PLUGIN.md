@@ -1,6 +1,6 @@
 # Hermes companion channel (WP56 first slice)
 
-Release: BFF 0.31.0 with Hermes plugin 0.4.0 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
+Release: BFF 0.31.1 with Hermes plugin 0.4.1 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
 
 The stdlib-only `agentic_agency` Hermes plugin restores model attribution and live
 reasoning when the gateway omits them. The BFF continues to own app pairing,
@@ -58,8 +58,8 @@ PY
 Install the reviewed public plugin release for the intended profile, pinned by
 its full commit (replace `FULL_40_CHARACTER_COMMIT` with that release's commit):
 
-Current release: **v0.4.0**, commit `6b75fc471b2000d2faa09a762e60067e9bea7d4c`
-(paired with BFF 0.31.0).
+Current release: **v0.4.1**, commit `e893554d18299a34dfea50c16a7e860bb81a2904`
+(paired with BFF 0.31.1).
 
 ```sh
 hermes plugins install 'https://github.com/FlorianCP/Agentic-Agency-Chat-App-Hermes-Plugin.git' --ref FULL_40_CHARACTER_COMMIT --no-enable
@@ -267,7 +267,8 @@ delivery id and retried with backoff; Hermes cron itself is at-most-once.
 
 - `delivery_id`: 1-128 characters `[A-Za-z0-9._:-]`. `source`: `cron` or `agent`.
   `job_id`/`job_name` are optional (absent for agent messages). `preview` is plain
-  text, at most 512 characters; it is used only for the push body.
+  text, at most 512 characters; it is used only for the push body. It holds only the readable
+  text of the message (`contracts/reply-preview.json`). It can be empty; then the push body is generic.
 - Responses: 200 `{"delivery_id", "cursor", "duplicate": bool}`; a repeated
   delivery id returns the original cursor with `duplicate: true` and sends no push.
   400 invalid fields, 401 wrong credential, 404 plugin channel disabled, 413 too large.

@@ -11,6 +11,9 @@ step-by-step guide; this README only covers getting the right binary.
 
 ## Versioning
 
+- Version 0.31.1: notifications and Live Activities show only the text that the assistant wrote,
+  without Markdown marks, markers and interactive cards. Works with Hermes plugin v0.4.1; update both.
+  See UPDATE.md section 33.
 - Version 0.31.0: phone integrations of app 0.4.0 (Health, location, place alerts, calendar,
   reminders, contacts, alarms) and approval cards for saved website logins. Everything is off until
   the user allows it in the app. The BFF can keep copies of allowed data in its data folder. Needs
