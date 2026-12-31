@@ -1,6 +1,6 @@
 # Hermes companion channel (WP56 first slice)
 
-Release: BFF 0.31.1 with Hermes plugin 0.4.1 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
+Release: BFF 0.32.0 with Hermes plugin 0.5.0 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
 
 The stdlib-only `agentic_agency` Hermes plugin restores model attribution and live
 reasoning when the gateway omits them. The BFF continues to own app pairing,
@@ -58,8 +58,8 @@ PY
 Install the reviewed public plugin release for the intended profile, pinned by
 its full commit (replace `FULL_40_CHARACTER_COMMIT` with that release's commit):
 
-Current release: **v0.4.1**, commit `e893554d18299a34dfea50c16a7e860bb81a2904`
-(paired with BFF 0.31.1).
+Current release: **v0.5.0**, commit `2f2755117e8309a26678930e2d767bc566235cae`
+(paired with BFF 0.32.0).
 
 ```sh
 hermes plugins install 'https://github.com/FlorianCP/Agentic-Agency-Chat-App-Hermes-Plugin.git' --ref FULL_40_CHARACTER_COMMIT --no-enable
@@ -343,14 +343,37 @@ Capabilities add `login_approval` to `plugin` and to each entry of `profiles`, a
 
 The value can be up to 60 s old. `/yolo` in one chat does not change it.
 
+## Secret keys
+
+The plugin tool `secret_key` uses an API key that nobody can read. The BFF only passes the messages between the plugin, the
+app and the key service. Design: [SECRET_KEYS_DESIGN.md](../docs/SECRET_KEYS_DESIGN.md), section 6. The tool:
+[plugin README](../hermes-plugin/README.md#secret-keys). The plugin routes use the plugin secret:
+
+| Route | Limit of the body |
+|---|---|
+| `GET /v1/plugin/keys` | - |
+| `POST /v1/plugin/keys/requests` | 16 KB |
+| `POST /v1/plugin/keys/use` | 512 KB (64 KB of text with JSON escapes) |
+| `GET /v1/plugin/keys/requests/{id}?wait=0..20` | - |
+
+The two lists always answer 200. Without the service they hold only `state`: `not_installed` or `unreachable`.
+`not_installed` means that the folder of the socket is missing. A stopped service removes only the socket, so it is `unreachable`.
+The other routes answer with an error word of the BFF:
+
+- 503 `not_installed` or `unreachable`: the service did not get the message.
+- 502 `unclear`: the service got it, or a part of it, but gave no valid answer. It can have done it.
+
+Errors of the service pass with their status. The BFF builds them again from `error`, `field`, and for `not_text` also `type`,
+`size` and `http_status`, so no other text comes through. 401 becomes 403, because 401 means a wrong token of the BFF.
+
 ## System prompt sections (WP76)
 
 The plugin registers `agentic_agency.delivery` (schedule/media guidance),
 `agentic_agency.approvals` (plain-language explanation before a potentially gated tool call) and
-`agentic_agency.logins` (no password or code in the chat).
-All render only for chats that the app registered with
+`agentic_agency.logins` (no password or code in the chat). These three render only for chats that the app registered with
 `plugin.agentic_agency.session.register`. Hermes Desktop, Telegram, CLI, and cron delivery
-sessions receive none. A cron run that delivers to `agentic_agency` gets the delivery
+sessions receive none of them. `agentic_agency.keys` (no key or token in the chat) renders in all sessions while the
+tool `secret_key` is there. A cron run that delivers to `agentic_agency` gets the delivery
 rules from the platform's `platform_hint`.
 Sections are frozen into persisted session prompts,
 so check rollout in a new chat. Approvals register independently of private

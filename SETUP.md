@@ -226,8 +226,8 @@ and install/enable
 production config, installing the plugin, or restarting BFF/Hermes on a production host.
 Start the BFF service in section 5 and restart each affected Hermes gateway only after the
 operator approves its restart, then verify Connected and version through `GET /v1/bff/capabilities`: require `plugin.connected: true`, version
-`0.4.1`, and `plugin.reasoning_stream: true`. For each profile with the plugin, require an entry in
-`plugin.profiles` with version `0.4.1`, `reasoning_stream: true`, `delivery_platform: true`
+`0.5.0`, and `plugin.reasoning_stream: true`. For each profile with the plugin, require an entry in
+`plugin.profiles` with version `0.5.0`, `reasoning_stream: true`, `delivery_platform: true`
 (Hermes v0.22.5 or newer; it lets scheduled jobs deliver into app chats), and `last_seen` within
 120 seconds. If a profile restricts `platform_toolsets`, merge `agentic_agency` into its lists and
 keep `cronjob` for `cli` (app chats). Then verify a watched run's runtime receipt.
@@ -253,6 +253,59 @@ password.
    in section 5.
 4. Expose the Webapp port the same way as the BFF (section 4, listen address). The app requires
    `https://` for non-local addresses.
+
+## 4c. Optional: secret keys (macOS only)
+
+The key service keeps API keys under its own macOS user. The assistant can use them, but it cannot read them.
+It needs an administrator password, so the user must approve it and run the commands in a terminal of their own.
+
+**Before you start**
+
+- The wall protects from the moment after a clean setup. It cannot repair a Mac on which a bad program runs already.
+- The user opens the Terminal app on the server and types the commands there. Not in a session of the assistant, not in a terminal that
+  the assistant started. Somebody who controls that session can catch the administrator password.
+- Hermes and its terminal must not have Full Disk Access (System Settings > Privacy & Security > Full Disk Access). Remove them from the list.
+
+**Install**
+
+The assistant can change each file in the home folder. So make a copy that only root can write, check this copy, and run this copy.
+Run the commands as the user of the companion, or add `--uid <uid>` in step 3.
+
+1. Copy the program:
+   ```sh
+   /usr/bin/sudo /usr/bin/install -o root -g wheel -m 0755 ~/.local/bin/agency-bff /var/root/agency-keys-setup
+   ```
+2. Show the checksum of the copy:
+   ```sh
+   /usr/bin/sudo /usr/bin/shasum -a 256 /var/root/agency-keys-setup
+   ```
+   Open `SHA256SUMS` of this version in the public release repository (section 3) on another device, for example the phone. Compare the whole line for this Mac.
+   Stop if one character is different, and remove the copy.
+3. Install from the copy:
+   ```sh
+   /usr/bin/sudo /var/root/agency-keys-setup keys install
+   ```
+4. Enter the pairing code in the app: Settings > Secret keys. It works once and for 10 minutes. Keep the terminal open.
+5. The app and the terminal show a check text. If both texts are the same, tap "Yes, the same" in the app **and** answer `y` in the terminal.
+   If they differ, or if a phone shows up that is not yours, tap "No" and answer `n`.
+6. Check the wall, then remove the copy:
+   ```sh
+   /usr/bin/sudo /Library/PrivilegedHelperTools/space.rath.agency-keys keys selftest
+   /usr/bin/sudo /bin/rm /var/root/agency-keys-setup
+   ```
+
+If you are an agent: do not read, copy or repeat the pairing code or the check text, and do not answer the question. The code gives the right to change keys.
+
+**Later**
+
+Use the installed copy for each command with `sudo`. Never run the program in the home folder with `sudo`.
+
+- New phone: `sudo /Library/PrivilegedHelperTools/space.rath.agency-keys keys pair`.
+- Status: `/Library/PrivilegedHelperTools/space.rath.agency-keys keys status`.
+- Update: replace the program, then do steps 1 to 3 and 6 again. All keys stay.
+- Remove: `sudo /Library/PrivilegedHelperTools/space.rath.agency-keys keys uninstall`. Add `--delete-keys` to delete the keys and the user `_agencykeys` too.
+  To delete them after a plain uninstall, do steps 1 and 2, then run the copy with `keys uninstall --delete-keys`.
+- Log: `/Library/Logs/AgencyKeys.log`. It holds no key and no request.
 
 ## 5. REQUIRED: run as a keep-alive service and verify
 
@@ -323,7 +376,7 @@ Give the user exactly this, filled in:
 > - **URL:** `<the reachable base URL, e.g. https://myhost.tail1234.ts.net:8643>`
 > - **Pairing token:** `<the token printed by init>`
 >
-> Tap **Connect and verify**. The app requires BFF version 0.31.1 or newer and the enabled
+> Tap **Connect and verify**. The app requires BFF version 0.32.0 or newer and the enabled
 > Hermes plugin, and will confirm the required baseline:
 > file & voice-memo sending, rich media replies<if push configured>, and notifications when your
 > assistant finishes while the app is closed</if>.
@@ -350,7 +403,8 @@ to that client tag so other channels are unaffected. Record that you installed t
 
 Follow the dedicated runbook: [UNINSTALL.md](UNINSTALL.md) - it covers explaining the impact to
 the user, inventorying what exists, per-OS removal, and verification. Nothing else on the
-machine is touched by an install, so removal is complete.
+machine is touched by an install, so removal is complete. If the key service is installed, run
+`keys uninstall` (section 4c) before you remove the program.
 
 Version 0.26.0 adds optional authenticated account-wide subscription quota via `GET /v1/usage`
 and capability `subscription_usage`. It reuses the configured Hermes interpreter and OAuth

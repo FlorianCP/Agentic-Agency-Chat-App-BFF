@@ -11,6 +11,10 @@ step-by-step guide; this README only covers getting the right binary.
 
 ## Versioning
 
+- Version 0.32.0: secret keys of app 0.5.0. The assistant can use an API key that it never sees. A separate key
+  service with its own macOS user keeps the keys and sends the requests (macOS only). The setup is optional and
+  needs the administrator password once: SETUP.md section 4c. Works with Hermes plugin v0.5.0; update both.
+  See UPDATE.md section 34.
 - Version 0.31.1: notifications and Live Activities show only the text that the assistant wrote,
   without Markdown marks, markers and interactive cards. Works with Hermes plugin v0.4.1; update both.
   See UPDATE.md section 33.

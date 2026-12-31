@@ -589,3 +589,21 @@ the plugin. Then restart the gateway. No state migration or configuration change
 Confirm that `agency-bff version` reports 0.31.1 and that capabilities report plugin version 0.4.1.
 Updating the BFF, the plugin or the gateway on a personal production service requires separate
 explicit approval. This document does not authorize it.
+
+## 34. Secret keys in 0.32.0 (plugin 0.5.0)
+
+BFF 0.32.0 and Hermes plugin 0.5.0 add secret keys: the assistant uses an API key that it never sees.
+
+- The keys are in a separate key service with its own macOS user, not in the BFF and not in Hermes. This works on macOS only.
+- The plugin gets the tool `secret_key`. Hermes sees it only when the key service is set up. Without the setup nothing changes.
+- The setup is optional and needs the administrator password of the server once. Follow [SETUP.md](SETUP.md) section 4c.
+  Do it after this update. A person must type the password and the code. An agent must never ask for them.
+- An app before 0.5.0 works as before and does not see the new parts.
+
+Update the BFF with the normal procedure above and the plugin as described in PLUGIN.md, for each profile that has
+the plugin. Then restart the gateway. No state migration or configuration change is needed.
+When the key service is already set up, update it together with the BFF: section 4c of SETUP.md has the command.
+If the Hermes config restricts the toolsets, the toolset `agentic_agency` must be enabled, or the model does not see the tool.
+Confirm that `agency-bff version` reports 0.32.0 and that capabilities report plugin version 0.5.0.
+Updating the BFF, the plugin or the gateway on a personal production service requires separate
+explicit approval. This document does not authorize it.
