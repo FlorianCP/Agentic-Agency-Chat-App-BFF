@@ -11,6 +11,9 @@ step-by-step guide; this README only covers getting the right binary.
 
 ## Versioning
 
+- Version 0.34.0: app 0.6.0 can switch between assistants. Each Hermes profile with the plugin is an assistant with
+  its own chats, name, picture and color. Works with Hermes plugin v0.6.0; update both. With one profile nothing
+  changes. No gateway restart is needed, only a separate dashboard service restarts once. See UPDATE.md section 36.
 - Version 0.33.0: the user can rename the connected devices of the secret keys, and a Mac is called "Mac" (app
   0.5.2). The plugin stays at 0.5.0. The key service is a separate copy and needs its own update with the
   administrator password. All keys and devices stay. See UPDATE.md section 35.

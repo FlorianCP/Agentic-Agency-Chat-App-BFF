@@ -211,9 +211,9 @@ Then fill in `~/.agency-bff/config.json` using the generated structure:
 
 BFF 0.28.0 or newer requires this plugin. Without it, model attribution and live thinking
 stay missing on Hermes v0.22.3+. Complete this step before service verification or app handoff.
-Install it in the main Hermes profile (`default`). The app opens only the chats of this profile, so
-other profiles do not need it. [PLUGIN.md](PLUGIN.md#configuration-and-installation) names the one
-exception.
+Install it in each Hermes profile that the app shows. Start with `default`. A profile without the plugin works for
+simple chats, but it has no phone tools, no saved logins and no secret keys. Later, a new profile needs the plugin too.
+[PLUGIN.md](PLUGIN.md#configuration-and-installation) has the steps.
 
 Follow [PLUGIN.md](PLUGIN.md#configuration-and-installation) to generate a separate
 secret (`openssl rand -hex 32`), write it to BFF `plugin.secret` and
@@ -224,10 +224,11 @@ and install/enable
 [the plugin README](https://github.com/FlorianCP/Agentic-Agency-Chat-App-Hermes-Plugin). Enable
 `plugins.stream_reasoning_deltas: true`. Obtain explicit approval before writing
 production config, installing the plugin, or restarting BFF/Hermes on a production host.
-Start the BFF service in section 5 and restart each affected Hermes gateway only after the
-operator approves its restart, then verify Connected and version through `GET /v1/bff/capabilities`: require `plugin.connected: true`, version
-`0.5.0`, and `plugin.reasoning_stream: true`. For each profile with the plugin, require an entry in
-`plugin.profiles` with version `0.5.0`, `reasoning_stream: true`, `delivery_platform: true`
+Start the BFF service in section 5. Then run `hermes plugins disable agentic_agency` and
+`hermes plugins enable agentic_agency` with `HERMES_HOME` of each of these profiles. The running gateway loads the plugin
+at once. Then verify Connected and version through `GET /v1/bff/capabilities`: require `plugin.connected: true`, version
+`0.6.0`, and `plugin.reasoning_stream: true`. For each profile that the app shows, require an entry in
+`plugin.profiles` with version `0.6.0`, `reasoning_stream: true`, `delivery_platform: true`
 (Hermes v0.22.5 or newer; it lets scheduled jobs deliver into app chats), and `last_seen` within
 120 seconds. If a profile restricts `platform_toolsets`, merge `agentic_agency` into its lists and
 keep `cronjob` for `cli` (app chats). Then verify a watched run's runtime receipt.
@@ -302,7 +303,8 @@ Use the installed copy for each command with `sudo`. Never run the program in th
 
 - New phone: `sudo /Library/PrivilegedHelperTools/space.rath.agency-keys keys pair`.
 - Status: `/Library/PrivilegedHelperTools/space.rath.agency-keys keys status`.
-- Update: replace the program, then do steps 1 to 3 and 6 again. All keys stay.
+- Update: replace the program, then do steps 1 to 3 and 6 again. All keys stay. Do this with each update of the companion. An older
+  key service does not know which assistant asks: the card then names none.
 - Remove: `sudo /Library/PrivilegedHelperTools/space.rath.agency-keys keys uninstall`. Add `--delete-keys` to delete the keys and the user `_agencykeys` too.
   To delete them after a plain uninstall, do steps 1 and 2, then run the copy with `keys uninstall --delete-keys`.
 - Log: `/Library/Logs/AgencyKeys.log`. It holds no key and no request.
@@ -376,7 +378,7 @@ Give the user exactly this, filled in:
 > - **URL:** `<the reachable base URL, e.g. https://myhost.tail1234.ts.net:8643>`
 > - **Pairing token:** `<the token printed by init>`
 >
-> Tap **Connect and verify**. The app requires BFF version 0.33.0 or newer and the enabled
+> Tap **Connect and verify**. The app requires BFF version 0.34.0 or newer and the enabled
 > Hermes plugin, and will confirm the required baseline:
 > file & voice-memo sending, rich media replies<if push configured>, and notifications when your
 > assistant finishes while the app is closed</if>.

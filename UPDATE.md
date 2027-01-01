@@ -646,3 +646,29 @@ They are steps 1 to 3 and 6 of [SETUP.md](SETUP.md) section 4c. Read "Before you
 
 Updating the BFF or the key service on a personal production service requires separate
 explicit approval. This document does not authorize it.
+
+## 36. Switch between assistants in 0.34.0 (plugin 0.6.0)
+
+The app can now switch between assistants. An assistant is a Hermes profile.
+
+- An installation with one profile needs only the normal update.
+- A profile without the plugin shows in the app as "Not fully set up". Simple chats work there, but phone tools, saved
+  logins and secret keys do not.
+- BFF 0.34.0 works with plugin 0.5.0, and plugin 0.6.0 works with BFF 0.32.0 and 0.33.0. The app asks for both updates.
+- An app without the switch works as before.
+- With two or more profiles, a notification names the assistant. With one profile, the notifications do not change.
+- A file that a chat sends keeps its assistant. Files from before the update belong to `default`.
+
+1. Update the BFF first, with the normal procedure above. Confirm that `agency-bff version` reports 0.34.0.
+2. Update the plugin in `default`. Then install it in each other profile that the app shows, as in
+   [PLUGIN.md](PLUGIN.md#configuration-and-installation). Use the same secret for all. Do not make a new one.
+3. Run `hermes plugins disable agentic_agency`, then `hermes plugins enable agentic_agency` with `HERMES_HOME` of each of
+   these profiles. No restart of the gateway is needed. A Hermes dashboard that runs as its own service needs one restart.
+4. Confirm that the capabilities list each of these profiles in `plugin.profiles` with version 0.6.0. It takes at most 30 seconds.
+
+When the key service is set up, update it too: steps 1 to 5 of section 35, with the program and the `SHA256SUMS` of 0.34.0.
+With an older key service all keys work, but a question does not name its assistant.
+
+No state migration or configuration change of the BFF is needed.
+Updating the BFF, the plugin, the key service or the gateway on a personal production service requires separate
+explicit approval. This document does not authorize it.

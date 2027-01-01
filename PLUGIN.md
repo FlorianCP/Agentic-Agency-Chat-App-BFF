@@ -1,6 +1,6 @@
 # Hermes companion channel (WP56 first slice)
 
-Release: BFF 0.33.0 with Hermes plugin 0.5.0 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
+Release: BFF 0.34.0 with Hermes plugin 0.6.0 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
 
 The stdlib-only `agentic_agency` Hermes plugin restores model attribution and live
 reasoning when the gateway omits them. The BFF continues to own app pairing,
@@ -20,18 +20,27 @@ locations, without printing it or adding it to shell history:
   Resolve `HERMES_HOME` for the intended Hermes profile before writing this file.
 
 For example, this local operator script updates both private config files without
-showing the secret. Set `HERMES_HOME` to the intended profile first. Preserve
-existing BFF configuration and keep both services on the same host.
+showing the secret. Set `HERMES_HOME` to the intended profile first. Run this script only once, for the
+first profile. It makes a new secret. Preserve existing BFF configuration and keep both services on the same host.
 
-**One profile is enough.** Install the plugin only in the main profile (`default`). The app opens
-only the chats of this profile. Other profiles on the same gateway do not need it. Add it to another
-profile only when the scheduled jobs of that profile must deliver into the app. In that case:
+**Each assistant needs the plugin.** An assistant is a Hermes profile. Install the plugin in each profile that the app
+shows. Start with `default`. A profile that you create later needs it too. For each further profile:
 
-1. Write the same secret and BFF URL into the private plugin config of that profile. Do not run the
-   script below again. A new secret disconnects the first profile.
-2. Install and enable the plugin there, and set `plugins.stream_reasoning_deltas: true`.
-3. Update all profiles that have the plugin together. The app shows the plugin as outdated when one
-   of them is old.
+1. Copy `agentic_agency/plugin.json` from `default` into the home of this profile (folder 0700, file 0600). Keep the same
+   secret. Do not run the script below again, because a new secret disconnects the other profiles.
+2. Set `plugins.stream_reasoning_deltas: true` in this profile, and install the plugin there with `--no-enable`.
+   If this profile limits its toolsets, add `agentic_agency`.
+3. Run `hermes plugins disable agentic_agency`, then `hermes plugins enable agentic_agency` in this profile. No restart
+   of the gateway is needed. New chats have the tools at once.
+4. Update all profiles together. After an update, run step 3 again in each profile. The app shows an assistant with an
+   old plugin as "Not fully set up".
+
+An assistant without the plugin still shows in the app. Simple chats work there, but phone tools, saved logins and secret
+keys do not. An installation with one profile needs only `default`.
+
+A chat that Hermes has in memory gets the tools only after it leaves the memory. This is optional: when the profile is
+quiet, `hermes -p <name> gateway stop` and `hermes -p <name> gateway start` give the tools to its old chats too. The other
+profiles go on.
 
 ```sh
 python3 - <<'PY'
@@ -55,19 +64,21 @@ for path, value in [(bff, config), (plugin, {'bff_url': 'http://127.0.0.1:8643',
 PY
 ```
 
-Install the reviewed public plugin release for the intended profile, pinned by
+Install the reviewed public plugin release for each profile that the app shows, one after the other, pinned by
 its full commit (replace `FULL_40_CHARACTER_COMMIT` with that release's commit):
 
-Current release: **v0.5.0**, commit `2f2755117e8309a26678930e2d767bc566235cae`
-(paired with BFF 0.33.0).
+Current release: **v0.6.0**, commit `935243abcf89be4e097439163938db04135a3dcc`
+(paired with BFF 0.34.0).
 
 ```sh
 hermes plugins install 'https://github.com/FlorianCP/Agentic-Agency-Chat-App-Hermes-Plugin.git' --ref FULL_40_CHARACTER_COMMIT --no-enable
 hermes plugins doctor agentic_agency --ci
+hermes plugins disable agentic_agency
 hermes plugins enable agentic_agency
 ```
 
-Set `HERMES_HOME` explicitly to the intended profile before these commands.
+Set `HERMES_HOME` explicitly for each profile that the app shows, one after the other, before these commands.
+"enable" loads the plugin at once. So `plugin.json` and the setting below must be there before it.
 Plain local paths are not Git install sources; see
 [the plugin README](https://github.com/FlorianCP/Agentic-Agency-Chat-App-Hermes-Plugin) for `file://` or local-copy
 installation. In the profile's Hermes config merge:
@@ -79,10 +90,12 @@ plugins:
   stream_reasoning_deltas: true
 ```
 
-Reload the BFF configuration by restarting the BFF and restart Hermes to load the
-plugin. If the Hermes dashboard runs as its own service, restart it too (see
+Reload the BFF configuration by restarting the BFF. Then run `hermes plugins disable agentic_agency`
+and `hermes plugins enable agentic_agency` with `HERMES_HOME` of this profile. The running gateway
+loads the plugin at once. If the profile does not appear in the capabilities after 30 seconds, stop and start only
+this profile. If the Hermes dashboard runs as its own service, restart it too (see
 [Update and uninstall](#update-and-uninstall)).
-On a production host, every configuration write, BFF update/restart, and Hermes
+On a production host, every configuration write, BFF update/restart, and Hermes or profile
 restart needs explicit approval for that specific production action. Installation
 instructions do not authorize those actions. No gateway rollback is part of this
 channel setup.
@@ -115,7 +128,8 @@ and `last_seen` (server Unix seconds). A `profiles` array retains each profile's
 `profile`, `version`, `reasoning_stream`, and `last_seen`. Connected means any
 profile sent hello within 120 seconds. The legacy top-level fields prefer a
 connected `default` profile, then the first connected profile by name (or the
-same preference among stale profiles when none is connected). Version and last_seen are null before hello. `run_runtime: true` is
+same preference among stale profiles when none is connected). The app compares this list with the assistants of
+the server. A missing one shows as "Not fully set up". Version and last_seen are null before hello. `run_runtime: true` is
 advertised both alongside existing flat flags and under `features.run_runtime`.
 Existing app decoders ignore these additive keys.
 A profile without a hello for 15 minutes is forgotten while another profile is connected. Without
@@ -156,15 +170,15 @@ runtime is never overwritten.
 ## Update and uninstall
 
 On update, rotate the secret in both files using the installation script, then
-update/enable the repository plugin according to its README. Set
-`plugins.stream_reasoning_deltas: true` and restart both services after obtaining
-any required production approvals. Confirm plugin Connected/version in BFF
+write the new secret into `plugin.json` of each other profile too. Update the repository plugin in each profile
+according to its README. Set `plugins.stream_reasoning_deltas: true`. Obtain any required production approvals and
+restart the BFF. Then run `hermes plugins disable agentic_agency` and `hermes plugins enable agentic_agency` with
+`HERMES_HOME` of each profile. The running gateway loads the new plugin at once. Confirm plugin Connected/version in BFF
 capabilities and exercise a watched run's relay and runtime endpoint.
 
-`hermes gateway restart` does not restart a dashboard that runs as its own service (on macOS often
-`ai.hermes.dashboard`, port 9119). The dashboard loads the plugin too and reports the old version
-until it restarts. The app then changes between "Connected" and "Update needed". After the gateway
-restart, and with approval, restart the dashboard:
+A dashboard can run as its own service (on macOS often `ai.hermes.dashboard`, port 9119). It loads the
+plugin too and reports the old version until it restarts. `hermes gateway restart` does not restart it. The app then
+changes between "Connected" and "Update needed". After the plugin update, and with approval, restart the dashboard:
 
 ```sh
 launchctl print gui/$(id -u)/ai.hermes.dashboard 2>/dev/null | grep -E "state|pid"   # is it there?
@@ -174,12 +188,13 @@ launchctl kickstart -k gui/$(id -u)/ai.hermes.dashboard
 Then read the capabilities for about two minutes. Each profile must report only the new version.
 
 On uninstall, run `hermes plugins disable agentic_agency` and
-`hermes plugins remove agentic_agency` for the intended profile,
+`hermes plugins remove agentic_agency` for each profile with the plugin,
 remove `$HERMES_HOME/agentic_agency/plugin.json`, and remove the `plugin` object
 from BFF config. Remove `plugins.stream_reasoning_deltas` only if no other plugin
-uses it. Restart the BFF and Hermes after the operator approves when on a production host. When you
-remove the plugin from only one of several profiles, keep the BFF `plugin` object, restart
-Hermes. The BFF forgets the removed profile 15 minutes after its last hello. Until then the app shows
+uses it. Restart the BFF after the operator approves when on a production host. "disable" unloads the plugin from
+the running gateway, so Hermes needs no restart. When you
+remove the plugin from only one of several profiles, keep the BFF `plugin` object. The app then shows this assistant as
+"Not fully set up". The BFF forgets the removed profile 15 minutes after its last hello. Until then the app shows
 "Not connected" for it.
 
 After a complete removal, delete `runtime_receipts.json` and `plugin_bindings.json` together with the
