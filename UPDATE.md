@@ -607,3 +607,42 @@ If the Hermes config restricts the toolsets, the toolset `agentic_agency` must b
 Confirm that `agency-bff version` reports 0.32.0 and that capabilities report plugin version 0.5.0.
 Updating the BFF, the plugin or the gateway on a personal production service requires separate
 explicit approval. This document does not authorize it.
+
+## 35. Rename a device in 0.33.0 (plugin stays 0.5.0)
+
+With BFF 0.33.0 the user can rename the connected devices in the app: Settings > Secret keys > Devices.
+
+- The plugin does not change. The gateway needs no restart.
+- The key service is a separate copy of the program. The update of the BFF does not update it.
+- While the key service is older, all keys work as before. The app then hides "Rename".
+
+First update the BFF with the normal procedure above. Confirm that `agency-bff version` reports 0.33.0.
+
+Then update the key service, when it is set up. `/Library/PrivilegedHelperTools/space.rath.agency-keys keys status` shows its version.
+This needs the administrator password. So a person must do these steps in a terminal of their own, not in a session of the assistant.
+They are steps 1 to 3 and 6 of [SETUP.md](SETUP.md) section 4c. Read "Before you start" there first.
+
+1. Copy the new program to a place that only root can write:
+   ```sh
+   /usr/bin/sudo /usr/bin/install -o root -g wheel -m 0755 ~/.local/bin/agency-bff /var/root/agency-keys-setup
+   ```
+2. Show the checksum of the copy:
+   ```sh
+   /usr/bin/sudo /usr/bin/shasum -a 256 /var/root/agency-keys-setup
+   ```
+   Open `SHA256SUMS` of 0.33.0 in the public release repository on another device. Compare the whole line for this Mac.
+   Stop if one character is different, and remove the copy.
+3. Update from the copy:
+   ```sh
+   /usr/bin/sudo /var/root/agency-keys-setup keys install
+   ```
+   All keys and all connected devices stay. It asks for no new code when a device is connected.
+4. Check the wall, then remove the copy:
+   ```sh
+   /usr/bin/sudo /Library/PrivilegedHelperTools/space.rath.agency-keys keys selftest
+   /usr/bin/sudo /bin/rm /var/root/agency-keys-setup
+   ```
+5. Run `/Library/PrivilegedHelperTools/space.rath.agency-keys keys status`. It must report 0.33.0 and the same count of phones and keys as before.
+
+Updating the BFF or the key service on a personal production service requires separate
+explicit approval. This document does not authorize it.

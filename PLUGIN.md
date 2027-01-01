@@ -1,6 +1,6 @@
 # Hermes companion channel (WP56 first slice)
 
-Release: BFF 0.32.0 with Hermes plugin 0.5.0 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
+Release: BFF 0.33.0 with Hermes plugin 0.5.0 (the channel itself since BFF 0.28.0 and plugin 0.1.0).
 
 The stdlib-only `agentic_agency` Hermes plugin restores model attribution and live
 reasoning when the gateway omits them. The BFF continues to own app pairing,
@@ -59,7 +59,7 @@ Install the reviewed public plugin release for the intended profile, pinned by
 its full commit (replace `FULL_40_CHARACTER_COMMIT` with that release's commit):
 
 Current release: **v0.5.0**, commit `2f2755117e8309a26678930e2d767bc566235cae`
-(paired with BFF 0.32.0).
+(paired with BFF 0.33.0).
 
 ```sh
 hermes plugins install 'https://github.com/FlorianCP/Agentic-Agency-Chat-App-Hermes-Plugin.git' --ref FULL_40_CHARACTER_COMMIT --no-enable
